@@ -3,12 +3,25 @@ require('dotenv').config();
 
 let express = require('express');
 let mongoose = require('mongoose');
+let cors = require('cors');
 
 let app = express();
 let PORT = process.env.PORT || 5000;
+app.use(cors({origin: 'http://localhost:5173'}));
+app.use(express.json());
 
+
+//existing homepage route
 app.get('/', (req, res) => {
     res.send('Pagecraft backend is running!');
+});
+
+//New API health check route
+app.get('/api/health', (req,res)=>{
+    res.json({
+        success: true,
+        message: 'Pagecraft API is healthy'
+    });
 });
 
 let startServer = async () => {
