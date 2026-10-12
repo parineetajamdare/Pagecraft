@@ -9,11 +9,22 @@ import BlockLibrary from './components/BlockLibrary'
 import SkillsBlock from './components/SkillsBlock'
 import ExperienceBlock from './components/ExperienceBlock'
 import ContactBlock from './components/ContactBlock'
+import { useDrop } from 'react-dnd'
 
 function App() {
   let [message, setMessage] = useState('Connecting to Pagecraft API...')
   let [blocks, setBlocks] = useState(portfolioSchema.blocks)
   
+  let [{ isOver }, drop] = useDrop(() => ({
+  accept: 'PORTFOLIO_BLOCK',
+  drop: (item) => {
+    handleAddBlock(item.blockType)
+  },
+  collect: (monitor) => ({
+    isOver: monitor.isOver()
+  })
+}))
+
   function handleAddBlock(type){
     let blockContent = {
       Header: {
@@ -46,7 +57,7 @@ function App() {
       content: blockContent[type]
     }
 
-    setBlocks([...blocks, newBlock])
+    setBlocks((previousBlocks) => [...previousBlocks, newBlock])
   }
 
   useEffect(() => {
@@ -61,6 +72,16 @@ function App() {
       <p>{message}</p>
       <BlockLibrary onAddBlock={handleAddBlock}/>
 
+      <div
+        ref={drop}
+        style={{
+        minHeight: '300px',
+        padding: '20px',
+        backgroundColor: isOver ? '#e0f2fe' : 'transparent',
+        border: '2px dashed #94a3b8',
+        borderRadius: '8px'
+      }}
+      >
       {blocks.map((block) =>(
         <div key={block.id}>
           
@@ -92,6 +113,7 @@ function App() {
           )}
         </div>
       ))}
+    </div>
     </main>
   )
 }

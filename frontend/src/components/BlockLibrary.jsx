@@ -1,3 +1,5 @@
+import DraggableBlock from './DraggableBlock'
+
 function BlockLibrary({onAddBlock}) {
     let blockTypes = [
         `Header`,
@@ -13,9 +15,10 @@ function BlockLibrary({onAddBlock}) {
             <h2>Block Library</h2>
 
             {blockTypes.map((type) => (
-                <button key={type} onClick={()=> onAddBlock(type)}>
-                    {type}
-                </button>
+                <DraggableBlock
+                key={type}
+                type={type}
+                onAddBlock={onAddBlock}/>
             ))}
         </section>
     )
