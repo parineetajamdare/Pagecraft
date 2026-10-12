@@ -10,10 +10,21 @@ import SkillsBlock from './components/SkillsBlock'
 import ExperienceBlock from './components/ExperienceBlock'
 import ContactBlock from './components/ContactBlock'
 import { useDrop } from 'react-dnd'
+import SortableBlock from './components/SortableBlock'
 
 function App() {
   let [message, setMessage] = useState('Connecting to Pagecraft API...')
   let [blocks, setBlocks] = useState(portfolioSchema.blocks)
+
+  function moveBlock(fromIndex, toIndex) {
+    setBlocks((previousBlocks) => {
+      let updatedBlocks = [...previousBlocks]
+      let [movedBlock] = updatedBlocks.splice(fromIndex, 1)
+      updatedBlocks.splice(toIndex, 0, movedBlock)
+
+      return updatedBlocks
+    })
+  }
   
   let [{ isOver }, drop] = useDrop(() => ({
   accept: 'PORTFOLIO_BLOCK',
@@ -82,9 +93,14 @@ function App() {
         borderRadius: '8px'
       }}
       >
-      {blocks.map((block) =>(
-        <div key={block.id}>
-          
+      
+      {blocks.map((block, index) => (
+      <SortableBlock
+        key={block.id}
+        id={block.id}
+        index={index}
+        moveBlock={moveBlock}
+      >
           { block.type===`header`? (
             <HeaderBlock
             name={block.content.name}
@@ -111,7 +127,7 @@ function App() {
           ) : (
             <p>{block.type}</p>
           )}
-        </div>
+        </SortableBlock>
       ))}
     </div>
     </main>
