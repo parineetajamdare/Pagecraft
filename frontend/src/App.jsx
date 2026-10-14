@@ -25,6 +25,23 @@ function App() {
       return updatedBlocks
     })
   }
+
+  function handleBlockChange(blockId, field, value){
+    setBlocks((previousBlocks) => {
+      return previousBlocks.map((block)=>{
+        if(block.id===blockId){
+          return{
+            ...block,
+            content:{
+              ...block.content,
+              [field]: value
+            }
+          }
+        }
+        return block
+      })
+    })
+  }
   
   let [{ isOver }, drop] = useDrop(() => ({
   accept: 'PORTFOLIO_BLOCK',
@@ -46,7 +63,8 @@ function App() {
         text:`write abt yourself here`
       },
       Projects:{
-        title:`my projects`
+        title:`my projects`,
+        projects:[]
       },
       Skills:{
         title:`my skills`,
@@ -103,26 +121,41 @@ function App() {
       >
           { block.type===`header`? (
             <HeaderBlock
+            id={block.id} 
             name={block.content.name}
-            title={block.content.title}/>
+            title={block.content.title}
+            onChange={handleBlockChange}/>
           ) :  block.type === 'about' ? (
-            <AboutBlock text={block.content.text} />
+            <AboutBlock 
+            id={block.id}
+            text={block.content.text}
+            onChange={handleBlockChange} />
           ) : block.type === `projects` ? (
-            <ProjectsBlock title={block.content.title}/>
+            <ProjectsBlock 
+            id={block.id}
+            title={block.content.title}
+            projects={block.content.projects}
+            onChange={handleBlockChange}/>
           ) : block.type === `skills` ? (
             <SkillsBlock
+            id = {block.id}
             title = {block.content.title}
             skills = {block.content.skills}
+            onChange = {handleBlockChange}
             />
           ) : block.type === `experience` ? (
             <ExperienceBlock
+            id={block.id}
             title={block.content.title}
             experiences={block.content.experiences}
+            onChange={handleBlockChange}
             />
           ) : block.type === `contact` ? (
             <ContactBlock
-            title={block.content.title}
-            email={block.content.email}
+              id={block.id}
+              title={block.content.title}
+              email={block.content.email}
+              onChange={handleBlockChange}
             />
           ) : (
             <p>{block.type}</p>

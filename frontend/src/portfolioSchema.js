@@ -24,7 +24,8 @@ let portfolioSchema = {
             id: 'block-3',
             type: 'projects',
             content: {
-                title: 'My Projects'
+                title: 'My Projects',
+                projects:[]
             }
         }
 
