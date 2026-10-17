@@ -1,0 +1,18 @@
+
+{
+  "title": "Test Portfolio",
+  "theme": {
+    "font": "Arial",
+    "colorSchema": "light"
+  },
+  "blocks": [
+    {
+      "id": "block-test",
+      "type": "header",
+      "content": {
+        "name": "Test User",
+        "title": "Java Developer"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { checkApiHealth } from './api'
+import { checkApiHealth, savePortfolio, getPortfolio } from './api'
 import { useState, useEffect } from 'react'
 import './App.css'
 import portfolioSchema from './portfolioSchema'
@@ -42,6 +42,30 @@ function App() {
       })
     })
   }
+
+  
+  async function handleSavePortfolio() {
+    try {
+      let portfolioData = {
+        title: 'My Portfolio',
+        theme: portfolioSchema.theme,
+        blocks: blocks
+      }
+
+    let data = await savePortfolio(
+        '6ad0ce410d58f041487be6ec',
+        portfolioData
+      )
+
+      setMessage('Portfolio saved successfully!')
+      console.log(data.portfolio)
+      
+    } catch (error) {
+      setMessage('Failed to save portfolio')
+      console.error(error.message)
+    }
+  }
+
   
   let [{ isOver }, drop] = useDrop(() => ({
   accept: 'PORTFOLIO_BLOCK',
@@ -93,12 +117,21 @@ function App() {
   checkApiHealth()
     .then((data) => setMessage(data.message))
     .catch(() => setMessage('Could not connect to Pagecraft API'))
+
+  getPortfolio(`6ad0ce410d58f041487be6ec`)
+    .then((data)=>{
+      setBlocks(data.portfolio.blocks)
+    })
+    .catch((error)=>{
+      console.error(error.message)
+    })
 }, [])
 
   return (
     <main>
       <h1>Pagecraft</h1>
       <p>{message}</p>
+      <button onClick={handleSavePortfolio}>Save Portfolio</button>
       <BlockLibrary onAddBlock={handleAddBlock}/>
 
       <div
