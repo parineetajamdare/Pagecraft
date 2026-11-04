@@ -1,4 +1,4 @@
-import { checkApiHealth, savePortfolio, getPortfolio } from './api'
+import { checkApiHealth, savePortfolio, createPortfolio, getMyPortfolio } from './api'
 import { useState, useEffect } from 'react'
 import './App.css'
 import portfolioSchema from './portfolioSchema'
@@ -11,11 +11,19 @@ import ExperienceBlock from './components/ExperienceBlock'
 import ContactBlock from './components/ContactBlock'
 import { useDrop } from 'react-dnd'
 import SortableBlock from './components/SortableBlock'
+import Auth from './components/Auth'
 
 function App() {
   let [message, setMessage] = useState('Connecting to Pagecraft API...')
   let [blocks, setBlocks] = useState(portfolioSchema.blocks)
+  let [token, setToken] = useState(localStorage.getItem('token'))
+  let [portfolioId, setPortfolioId] = useState(null)
+  let [isPortfolioLoading, setIsPortfolioLoading] = useState(false)
+  let [appStatus, setAppStatus] = useState(
+  localStorage.getItem('token') ? 'loading' : 'unauthenticated'
+)
 
+  
   function moveBlock(fromIndex, toIndex) {
     setBlocks((previousBlocks) => {
       let updatedBlocks = [...previousBlocks]
@@ -43,26 +51,97 @@ function App() {
     })
   }
 
+ function handleAuthSuccess(data) {
+  if (!data.token) {
+    setMessage('Login failed: authentication token was not received.')
+    return
+  }
+
+  localStorage.setItem('token', data.token)
+  setToken(data.token)
+  loadOrCreatePortfolio(data.token)
+}
+
+function handleLogout() {
+  localStorage.removeItem('token')
+  setToken(null)
+  setPortfolioId(null)
+  setBlocks(portfolioSchema.blocks)
+  setAppStatus('unauthenticated')
+  setMessage('You have been logged out.')
+}
+
+ async function loadOrCreatePortfolio(authToken) {
+  setIsPortfolioLoading(true)
+  setAppStatus('loading')
+
+  try {
+    let data
+
+    try {
+      data = await getMyPortfolio(authToken)
+    } catch (error) {
+      if (error.status !== 404) {
+        throw error
+      }
+
+      data = await createPortfolio({
+        title: portfolioSchema.title,
+        theme: portfolioSchema.theme,
+        blocks: portfolioSchema.blocks
+      }, authToken)
+    }
+
+    if (!data.portfolio || !data.portfolio._id) {
+      throw new Error('Invalid portfolio response from server')
+    }
+
+    setPortfolioId(data.portfolio._id)
+    setBlocks(data.portfolio.blocks)
+    setAppStatus('ready')
+    setMessage('Your portfolio is ready!')
+  } catch (error) {
+    if (error.status === 401) {
+      localStorage.removeItem('token')
+      setToken(null)
+      setPortfolioId(null)
+      setAppStatus('unauthenticated')
+      setMessage('Your session has expired. Please log in again.')
+    } else {
+      setAppStatus('error')
+      setMessage(error.message || 'Unable to load your portfolio.')
+      console.error(error)
+    }
+  } finally {
+    setIsPortfolioLoading(false)
+  }
+}
+
   
   async function handleSavePortfolio() {
-    try {
+    if(!token || !portfolioId){
+      setMessage('Please log in before saving your portfolio.')
+      return
+    }
+
+    try{
       let portfolioData = {
-        title: 'My Portfolio',
+        title: portfolioSchema.title,
         theme: portfolioSchema.theme,
         blocks: blocks
       }
 
-    let data = await savePortfolio(
-        '6ad0ce410d58f041487be6ec',
-        portfolioData
+      let data = await savePortfolio(
+        portfolioId,
+        portfolioData,
+        token
       )
 
       setMessage('Portfolio saved successfully!')
       console.log(data.portfolio)
-      
-    } catch (error) {
-      setMessage('Failed to save portfolio')
-      console.error(error.message)
+    }catch(error){
+      setMessage(error.message)
+      console.error(error)
     }
   }
 
@@ -118,19 +197,44 @@ function App() {
     .then((data) => setMessage(data.message))
     .catch(() => setMessage('Could not connect to Pagecraft API'))
 
-  getPortfolio(`6ad0ce410d58f041487be6ec`)
-    .then((data)=>{
-      setBlocks(data.portfolio.blocks)
-    })
-    .catch((error)=>{
-      console.error(error.message)
-    })
+  if(token){
+    loadOrCreatePortfolio(token)
+  }
 }, [])
+
+if (appStatus === 'unauthenticated') {
+  return <Auth onAuthSuccess={handleAuthSuccess} />
+}
+
+if (appStatus === 'loading') {
+  return (
+    <main>
+      <h1>Pagecraft</h1>
+      <p>Loading your portfolio...</p>
+    </main>
+  )
+}
+
+if (appStatus === 'error') {
+  return (
+    <main>
+      <h1>Pagecraft</h1>
+      <p>{message}</p>
+      <button onClick={() => loadOrCreatePortfolio(token)}>
+        Retry
+      </button>
+      <button onClick={handleLogout}>
+        Logout
+      </button>
+    </main>
+  )
+}
 
   return (
     <main>
       <h1>Pagecraft</h1>
       <p>{message}</p>
+      <button onClick={handleLogout}>Logout</button>
       <button onClick={handleSavePortfolio}>Save Portfolio</button>
       <BlockLibrary onAddBlock={handleAddBlock}/>
 

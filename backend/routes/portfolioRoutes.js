@@ -1,13 +1,19 @@
+//PROTECTED ROUTES
+
 
 let express = require('express')
 let mongoose = require('mongoose')
 let router = express.Router()
 let Portfolio = require('../models/Portfolio')
+let verifyToken = require('../middleware/authMiddleware');
 
 //create new profile
-router.post('/', async(req,res)=>{
+router.post('/', verifyToken, async(req,res)=>{
     try{
-        let newPortfolio = new Portfolio(req.body)
+        let newPortfolio = new Portfolio({
+            ...req.body,
+            user: req.user.userId
+        });
         let savedPortfolio = await newPortfolio.save()
 
         res.status(201).json({
@@ -17,22 +23,18 @@ router.post('/', async(req,res)=>{
     } 
     catch(error){
         res.status(500).json({
-            success: true,
+            success: false,
             message: error.message    
         })
     }
 })
 
-router.get('/:id', async (req, res) => {
+//retrieve logged in user's portfolio
+router.get('/mine',verifyToken, async (req, res) => {
     try {
-        if(!mongoose.isValidObjectId(req.params.id)){
-            return res.status(400).json({
-                success: false,
-                message:'Invalid portfolio ID'
-            })
-        }
-
-        let portfolio = await Portfolio.findById(req.params.id)
+        let portfolio = await Portfolio.findOne({
+            user: req.user.userId
+        });
 
         if (!portfolio) {
             return res.status(404).json({
@@ -55,7 +57,7 @@ router.get('/:id', async (req, res) => {
 
 
 //Update an existing portfolio
-router.put('/:id', async (req,res)=>{
+router.put('/:id',verifyToken, async (req,res)=>{
     try{
         if(!mongoose.isValidObjectId(req.params.id)){
             return res.status(400).json({
@@ -64,13 +66,20 @@ router.put('/:id', async (req,res)=>{
             })
         }
 
-        let updatedPortfolio = await Portfolio.findByIdAndUpdate(
-            req.params.id,
-            req.body,{
+        let updatedPortfolio = await Portfolio.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user.userId
+            },
+            {
+                ...req.body,
+                user: req.user.userId
+            },
+            {
                 new: true,
                 runValidators: true
             }
-        )
+        );
 
         if(!updatedPortfolio){
             return res.status(404).json({

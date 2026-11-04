@@ -5,13 +5,14 @@ let express = require('express');
 let mongoose = require('mongoose');
 let cors = require('cors');
 let portfolioRoutes = require('./routes/portfolioRoutes')
+let authRoutes = require('./routes/authRoutes');
 
 let app = express();
 let PORT = process.env.PORT || 5000;
 app.use(cors({origin: 'http://localhost:5173'}));
 app.use(express.json());
 app.use('/api/portfolios', portfolioRoutes)
-
+app.use('/api/auth', authRoutes);
 
 //existing homepage route
 app.get('/', (req, res) => {
