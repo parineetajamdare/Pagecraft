@@ -1,7 +1,7 @@
 import { useDrag, useDrop } from 'react-dnd'
 import { useRef } from 'react'
 
-function SortableBlock({ id, index, moveBlock, children}){
+function SortableBlock({ id, index, moveBlock, onDelete, children }){
 
 let ref = useRef(null)      
 let [{ isDragging }, drag] = useDrag(() => ({
@@ -60,6 +60,7 @@ let [, drop] = useDrop(() => ({
         cursor: 'grab'
         }}
     >
+      <button onClick={()=> onDelete(id)}>Delete</button>
         {children}
     </div>
     )

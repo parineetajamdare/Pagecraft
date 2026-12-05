@@ -1,5 +1,5 @@
 import { checkApiHealth, savePortfolio, createPortfolio, getMyPortfolio } from './api'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import portfolioSchema from './portfolioSchema'
 import HeaderBlock from './components/HeaderBlock'
@@ -12,17 +12,34 @@ import ContactBlock from './components/ContactBlock'
 import { useDrop } from 'react-dnd'
 import SortableBlock from './components/SortableBlock'
 import Auth from './components/Auth'
+let blockComponents = {
+  header: HeaderBlock,
+  about: AboutBlock,
+  projects: ProjectsBlock,
+  skills: SkillsBlock,
+  experience: ExperienceBlock,
+  contact: ContactBlock
+}
 
 function App() {
   let [message, setMessage] = useState('Connecting to Pagecraft API...')
   let [blocks, setBlocks] = useState(portfolioSchema.blocks)
+  let [isPreview, setIsPreview] = useState(false)
+  let [portfolioTitle, setPortfolioTitle] = useState(portfolioSchema.title)
+  let [portfolioTheme, setPortfolioTheme] = useState(portfolioSchema.theme)
   let [token, setToken] = useState(localStorage.getItem('token'))
   let [portfolioId, setPortfolioId] = useState(null)
   let [isPortfolioLoading, setIsPortfolioLoading] = useState(false)
   let [appStatus, setAppStatus] = useState(
   localStorage.getItem('token') ? 'loading' : 'unauthenticated'
 )
+  let [saveStatus, setSaveStatus] = useState('idle')
 
+  let saveTimerRef = useRef(null)
+  let latestPortfolioRef = useRef(null)
+  let isSavingRef = useRef(false)
+  let queuedPortfolioRef = useRef(null)
+  let saveSessionRef = useRef(0)
   
   function moveBlock(fromIndex, toIndex) {
     setBlocks((previousBlocks) => {
@@ -32,6 +49,12 @@ function App() {
 
       return updatedBlocks
     })
+  }
+
+  function handleDeleteBlock(blockId) {
+    setBlocks((previousBlocks)=>
+    previousBlocks.filter((block)=> block.id !== blockId)
+  )
   }
 
   function handleBlockChange(blockId, field, value){
@@ -97,6 +120,17 @@ function handleLogout() {
     }
 
     setPortfolioId(data.portfolio._id)
+
+  setPortfolioTitle(data.portfolio.title || portfolioSchema.title)
+  setPortfolioTheme(data.portfolio.theme || portfolioSchema.theme)
+
+  latestPortfolioRef.current = {
+    title: data.portfolio.title || portfolioSchema.title,
+    theme: data.portfolio.theme || portfolioSchema.theme,
+    blocks: data.portfolio.blocks
+  }
+
+    setBlocks(data.portfolio.blocks)
     setBlocks(data.portfolio.blocks)
     setAppStatus('ready')
     setMessage('Your portfolio is ready!')
@@ -126,10 +160,10 @@ function handleLogout() {
 
     try{
       let portfolioData = {
-        title: portfolioSchema.title,
-        theme: portfolioSchema.theme,
+        title: portfolioTitle,
+        theme: portfolioTheme,
         blocks: blocks
-      }
+  }
 
       let data = await savePortfolio(
         portfolioId,
@@ -236,8 +270,10 @@ if (appStatus === 'error') {
       <p>{message}</p>
       <button onClick={handleLogout}>Logout</button>
       <button onClick={handleSavePortfolio}>Save Portfolio</button>
-      <BlockLibrary onAddBlock={handleAddBlock}/>
-
+      <button onClick={()=> setIsPreview(!isPreview)}>{isPreview? 'Back to editior' : 'Preview portfolio'}</button>
+      {!isPreview && (
+          <BlockLibrary onAddBlock={handleAddBlock} />
+      )}
       <div
         ref={drop}
         style={{
@@ -249,56 +285,39 @@ if (appStatus === 'error') {
       }}
       >
       
-      {blocks.map((block, index) => (
-      <SortableBlock
-        key={block.id}
-        id={block.id}
-        index={index}
-        moveBlock={moveBlock}
-      >
-          { block.type===`header`? (
-            <HeaderBlock
-            id={block.id} 
-            name={block.content.name}
-            title={block.content.title}
-            onChange={handleBlockChange}/>
-          ) :  block.type === 'about' ? (
-            <AboutBlock 
-            id={block.id}
-            text={block.content.text}
-            onChange={handleBlockChange} />
-          ) : block.type === `projects` ? (
-            <ProjectsBlock 
-            id={block.id}
-            title={block.content.title}
-            projects={block.content.projects}
-            onChange={handleBlockChange}/>
-          ) : block.type === `skills` ? (
-            <SkillsBlock
-            id = {block.id}
-            title = {block.content.title}
-            skills = {block.content.skills}
-            onChange = {handleBlockChange}
+      {blocks.map((block, index) => {
+    let BlockComponent = blockComponents[block.type]
+
+    if (isPreview) {
+        return (
+            <BlockComponent
+                key={block.id}
+                id={block.id}
+                {...block.content}
+                isPreview={isPreview}
+                onChange={handleBlockChange}
             />
-          ) : block.type === `experience` ? (
-            <ExperienceBlock
+        )
+    }
+
+    return (
+        <SortableBlock
+            key={block.id}
             id={block.id}
-            title={block.content.title}
-            experiences={block.content.experiences}
-            onChange={handleBlockChange}
+            index={index}
+            moveBlock={moveBlock}
+            onDelete={handleDeleteBlock}
+        >
+            <BlockComponent
+                id={block.id}
+                {...block.content}
+                isPreview={isPreview}
+                onChange={handleBlockChange}
             />
-          ) : block.type === `contact` ? (
-            <ContactBlock
-              id={block.id}
-              title={block.content.title}
-              email={block.content.email}
-              onChange={handleBlockChange}
-            />
-          ) : (
-            <p>{block.type}</p>
-          )}
         </SortableBlock>
-      ))}
+    )
+})}
+
     </div>
     </main>
   )
