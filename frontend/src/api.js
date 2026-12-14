@@ -110,4 +110,19 @@ export let savePortfolio = async (portfolioId, portfolioData, token) => {
   return data
 }
 
+// RETRIEVE A PUBLIC PORTFOLIO
+export let getPublicPortfolio = async(slug)=>{
+  let response = await fetch(`${API_URL}/api/portfolios/public/${slug}`)
+
+  let data = await response.json()
+
+  if(!response.ok){
+    let error = new Error(data.message || 'Failed to load public portfolio')
+    error.status = response.status
+    throw error 
+  }
+
+  return data
+}
+
 

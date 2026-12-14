@@ -12,6 +12,9 @@ import ContactBlock from './components/ContactBlock'
 import { useDrop } from 'react-dnd'
 import SortableBlock from './components/SortableBlock'
 import Auth from './components/Auth'
+import { Routes, Route } from 'react-router-dom'
+import PublicPortfolio from './pages/publicPortfolio'
+
 let blockComponents = {
   header: HeaderBlock,
   about: AboutBlock,
@@ -21,7 +24,8 @@ let blockComponents = {
   contact: ContactBlock
 }
 
-function App() {
+//FUNCTION APP
+function PortfolioEditor() {
   let [message, setMessage] = useState('Connecting to Pagecraft API...')
   let [blocks, setBlocks] = useState(portfolioSchema.blocks)
   let [isPreview, setIsPreview] = useState(false)
@@ -120,6 +124,7 @@ function handleLogout() {
     }
 
     setPortfolioId(data.portfolio._id)
+    console.log('Portfolio ID:', data.portfolio._id)
 
   setPortfolioTitle(data.portfolio.title || portfolioSchema.title)
   setPortfolioTheme(data.portfolio.theme || portfolioSchema.theme)
@@ -320,6 +325,15 @@ if (appStatus === 'error') {
 
     </div>
     </main>
+  )
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<PortfolioEditor />} />
+      <Route path="/portfolio/:slug" element={<PublicPortfolio />} />
+    </Routes>
   )
 }
 

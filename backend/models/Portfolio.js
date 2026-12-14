@@ -38,6 +38,15 @@ let portfolioSchema = new mongoose.Schema({
     blocks: {
         type: [blockSchema],
         default: []
+    },
+    isPublished:{
+        type: Boolean,
+        default: false
+    },
+    slug:{
+        type: String,
+        unique: true,
+        sparse: true
     }
 })
 
