@@ -1,4 +1,11 @@
-import { checkApiHealth, savePortfolio, createPortfolio, getMyPortfolio } from './api'
+import {
+  checkApiHealth,
+  savePortfolio,
+  createPortfolio,
+  getMyPortfolio,
+  publishPortfolio,
+  unpublishPortfolio
+} from './api'
 import { useState, useEffect, useRef } from 'react'
 import './App.css'
 import portfolioSchema from './portfolioSchema'
@@ -33,6 +40,8 @@ function PortfolioEditor() {
   let [portfolioTheme, setPortfolioTheme] = useState(portfolioSchema.theme)
   let [token, setToken] = useState(localStorage.getItem('token'))
   let [portfolioId, setPortfolioId] = useState(null)
+  let [isPublished, setIsPublished] = useState(false)
+  let [portfolioSlug, setPortfolioSlug] = useState('')
   let [isPortfolioLoading, setIsPortfolioLoading] = useState(false)
   let [appStatus, setAppStatus] = useState(
   localStorage.getItem('token') ? 'loading' : 'unauthenticated'
@@ -124,6 +133,8 @@ function handleLogout() {
     }
 
     setPortfolioId(data.portfolio._id)
+    setIsPublished(data.portfolio.isPublished)
+    setPortfolioSlug(data.portfolio.slug || '')
     console.log('Portfolio ID:', data.portfolio._id)
 
   setPortfolioTitle(data.portfolio.title || portfolioSchema.title)
@@ -183,6 +194,36 @@ function handleLogout() {
       console.error(error)
     }
   }
+
+  async function handlePublishToggle() {
+  try {
+    // Save the latest portfolio content first
+    let portfolioData = {
+      title: portfolioTitle,
+      theme: portfolioTheme,
+      blocks: blocks
+    }
+
+    await savePortfolio(portfolioId, portfolioData, token)
+
+    // Call the existing publish or unpublish API
+    let data
+
+    if (isPublished) {
+      data = await unpublishPortfolio(portfolioId, token)
+    } else {
+      data = await publishPortfolio(portfolioId, token)
+    }
+
+    setIsPublished(data.portfolio.isPublished)
+    setPortfolioSlug(data.portfolio.slug || '')
+    setMessage(data.message)
+
+  } catch (error) {
+    setMessage(error.message || 'Unable to update publishing status')
+    console.error(error)
+  }
+}
 
   
   let [{ isOver }, drop] = useDrop(() => ({
@@ -275,6 +316,29 @@ if (appStatus === 'error') {
       <p>{message}</p>
       <button onClick={handleLogout}>Logout</button>
       <button onClick={handleSavePortfolio}>Save Portfolio</button>
+      <button onClick={handlePublishToggle}>
+  {isPublished ? 'Unpublish Portfolio' : 'Publish Portfolio'}
+</button>
+
+{isPublished && (
+  <div>
+    <p>Portfolio is published!</p>
+
+    <p>
+      Public URL: {window.location.origin}/portfolio/{portfolioSlug}
+    </p>
+
+    <button
+      onClick={() =>
+        navigator.clipboard.writeText(
+          `${window.location.origin}/portfolio/${portfolioSlug}`
+        )
+      }
+    >
+      Copy Portfolio Link
+    </button>
+  </div>
+)}
       <button onClick={()=> setIsPreview(!isPreview)}>{isPreview? 'Back to editior' : 'Preview portfolio'}</button>
       {!isPreview && (
           <BlockLibrary onAddBlock={handleAddBlock} />

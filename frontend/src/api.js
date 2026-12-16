@@ -125,4 +125,44 @@ export let getPublicPortfolio = async(slug)=>{
   return data
 }
 
+// PUBLISH A PORTFOLIO
+export let publishPortfolio = async (portfolioId, token) => {
+  let response = await fetch(`${API_URL}/api/portfolios/${portfolioId}/publish`, {
+    method: 'PATCH',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  })
+
+  let data = await response.json()
+
+  if (!response.ok) {
+    let error = new Error(data.message || 'Failed to publish portfolio')
+    error.status = response.status
+    throw error
+  }
+
+  return data
+}
+
+// UNPUBLISH A PORTFOLIO
+export let unpublishPortfolio = async (portfolioId, token) => {
+  let response = await fetch(`${API_URL}/api/portfolios/${portfolioId}/publish`, {
+    method: 'PATCH',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    }
+  })
+
+  let data = await response.json()
+
+  if (!response.ok) {
+    let error = new Error(data.message || 'Failed to unpublish portfolio')
+    error.status = response.status
+    throw error
+  }
+
+  return data
+}
+
 

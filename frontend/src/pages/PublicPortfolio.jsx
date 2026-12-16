@@ -7,6 +7,7 @@ import ProjectsBlock from '../components/ProjectsBlock'
 import SkillsBlock from '../components/SkillsBlock'
 import ExperienceBlock from '../components/ExperienceBlock'
 import ContactBlock from '../components/ContactBlock'
+import html2pdf from 'html2pdf.js'
 
 
 let blockComponents = {
@@ -26,6 +27,26 @@ function PublicPortfolio() {
   let [portfolio, setPortfolio] = useState(null)
   let [loading, setLoading] = useState(true)
   let [error, setError] = useState('')
+
+  function downloadPDF() {
+  let element = document.getElementById('portfolio-content')
+
+  if (!element) {
+    alert('Portfolio content not found!')
+    return
+  }
+
+  html2pdf()
+    .set({
+      margin: 10,
+      filename: `${portfolio.title || 'My Portfolio'}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    })
+    .from(element)
+    .save()
+}
 
   useEffect(() => {
     async function loadPortfolio() {
@@ -55,27 +76,33 @@ if (!portfolio) {
 }
 
   return (
-    <main>
+  <main>
+    <div id="portfolio-content">
       <h1>{portfolio.title}</h1>
 
-      {portfolio.blocks.map((block)=>{
+      {portfolio.blocks.map((block) => {
         let BlockComponent = blockComponents[block.type]
 
-        if(!BlockComponent){
-            return null
+        if (!BlockComponent) {
+          return null
         }
 
-        return(
-            <BlockComponent
+        return (
+          <BlockComponent
             key={block.id}
             id={block.id}
             {...block.content}
             isPreview={true}
-            />
+          />
         )
       })}
-    </main>
-  )
+    </div>
+
+    <button onClick={downloadPDF}>
+      Download PDF
+    </button>
+  </main>
+)
 }
 
 export default PublicPortfolio
